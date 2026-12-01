@@ -14,10 +14,13 @@
   </header>
 
   <main class="container">
+    <!-- Mensajes del servidor / de conexión (Sprint 4, Tarea 3) -->
+    <div id="app-message" class="alert d-none" role="alert"></div>
+
     <section class="mb-5">
       <h2 class="h5">Nueva tarea</h2>
 
-      <!-- Tarea 1, Paso 2: contenedor de mensajes de error -->
+      <!-- Errores de validación del formulario -->
       <div id="form-errors" class="alert alert-danger d-none" role="alert"></div>
 
       <form id="task-form" novalidate>
@@ -55,7 +58,7 @@
           </select>
         </div>
 
-        <button type="submit" class="btn btn-primary">Agregar tarea</button>
+        <button type="submit" id="submit-button" class="btn btn-primary">Agregar tarea</button>
       </form>
     </section>
 
@@ -66,9 +69,11 @@
   </main>
 
   <footer class="text-center text-muted py-4">
-    <small>Sprint 2 · Planificador de Tareas</small>
+    <small>Sprint 4 · Planificador de Tareas (Spring Boot + MySQL)</small>
   </footer>
 
+  <!-- Orden importa: api.js -> taskManager.js -> index.js -->
+  <script src="js/api.js"></script>
   <script src="js/taskManager.js"></script>
   <script src="js/index.js"></script>
 </body>
