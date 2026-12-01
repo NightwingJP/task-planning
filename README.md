@@ -1,95 +1,96 @@
-# Planificador de Tareas — Full-Stack (Sprint 4)
+# Planificador de Tareas
 
-JavaScript Vanilla (frontend) + Spring Boot (API REST) + MySQL/PostgreSQL.
+Aplicación full-stack para gestionar tareas: crearlas, marcarlas como hechas y eliminarlas. Los datos se guardan en una base de datos relacional y se exponen mediante una API REST consumida por una interfaz web.
 
-```
-task-planner/
-├── docker-compose.yml               MySQL + backend + frontend con un comando
-├── postman/                         Colección de Postman con tests automáticos
-├── backend/                         Spring Boot (puerto 8080)
-│   ├── Dockerfile
-│   ├── pom.xml
-│   └── src/
-│       ├── main/java/com/taskplanner/
-│       │   ├── TaskPlannerApplication.java
-│       │   ├── config/CorsConfig.java                CORS global
-│       │   ├── model/Task.java                       entidad + validaciones
-│       │   ├── repository/TaskRepository.java        JpaRepository
-│       │   ├── service/TaskService.java              lógica de negocio
-│       │   ├── controller/TaskController.java        /api/tasks
-│       │   └── exception/                            @RestControllerAdvice (400/404/405/415/500)
-│       ├── main/resources/application.properties
-│       └── test/                                     JUnit + Mockito + MockMvc + RestAssured (H2)
-└── frontend/
-    ├── index.html
-    └── js/
-        ├── api.js            fetch + async/await
-        ├── taskManager.js    render de tarjetas
-        └── index.js          formulario, validación, eventos
-```
+## Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | HTML, CSS (Bootstrap 5) y JavaScript Vanilla (`fetch` + `async/await`) |
+| Backend | Java 17, Spring Boot 3 (Web, Data JPA, Validation) |
+| Base de datos | MySQL (compatible con PostgreSQL) |
+| Pruebas | JUnit 5, Mockito, MockMvc, RestAssured, H2 |
+| Herramientas | Maven, Docker, Postman |
+
+## Funcionalidades
+
+- Crear tareas con nombre, descripción, responsable, fecha de entrega y estado.
+- Marcar una tarea como `HECHO`.
+- Eliminar tareas.
+- Persistencia en base de datos: las tareas se conservan al cerrar o refrescar el navegador.
+- Validación de datos en el frontend y en el servidor.
+- Mensajes de error claros en la interfaz, incluso cuando el backend no está disponible.
+- Filtro por estado y búsqueda por nombre en la API.
+
+Estados posibles: `POR HACER`, `EN PROCESO`, `REVISIÓN`, `HECHO`.
 
 ## Arquitectura
 
 ```
 Navegador (HTML + JS Vanilla)
-        │  fetch  (JSON)
+        │  fetch (JSON)
         ▼
-TaskController  ──►  TaskService  ──►  TaskRepository (JPA)  ──►  MySQL / PostgreSQL
+TaskController ──► TaskService ──► TaskRepository (JPA) ──► Base de datos
         │
-GlobalExceptionHandler  (convierte errores en 400 / 404 / 405 / 415 / 500)
+GlobalExceptionHandler  →  respuestas de error consistentes
 ```
 
-- **Controller:** recibe HTTP, valida con `@Valid` y devuelve el código correcto.
-- **Service:** contiene la lógica (por ejemplo, lanzar `TaskNotFoundException` si el id no existe).
-- **Repository:** acceso a la base de datos, sin escribir SQL.
-- **Frontend:** la interfaz solo cambia cuando el backend responde con éxito.
+| Componente | Responsabilidad |
+|---|---|
+| `TaskController` | Expone los endpoints, valida la entrada con `@Valid` y devuelve el código HTTP correcto |
+| `TaskService` | Lógica de negocio, por ejemplo lanzar un error 404 si la tarea no existe |
+| `TaskRepository` | Acceso a datos con Spring Data JPA |
+| `Task` | Entidad con anotaciones de validación |
+| `GlobalExceptionHandler` | Convierte excepciones en respuestas JSON con el código adecuado |
+| `CorsConfig` | CORS global, con orígenes configurables |
 
-## Opción A: ejecutar con Docker (la más simple)
+La interfaz solo se actualiza cuando el servidor confirma la operación, de modo que lo que se ve siempre coincide con lo que hay en la base de datos.
 
-```bash
-docker compose up --build
+## Estructura del proyecto
+
+```
+task-planner/
+├── backend/
+│   ├── Dockerfile
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/taskplanner/
+│       │   ├── config/        CorsConfig
+│       │   ├── controller/    TaskController
+│       │   ├── exception/     GlobalExceptionHandler, TaskNotFoundException
+│       │   ├── model/         Task
+│       │   ├── repository/    TaskRepository
+│       │   └── service/       TaskService
+│       ├── main/resources/    application.properties
+│       └── test/              pruebas automatizadas
+├── frontend/
+│   ├── index.html
+│   └── js/
+│       ├── api.js             llamadas a la API
+│       ├── taskManager.js     renderizado de tarjetas
+│       └── index.js           formulario, validación y eventos
+├── postman/                   colección de pruebas de la API
+└── docker-compose.yml         MySQL + backend + frontend
 ```
 
-Abre http://localhost:5500. El backend queda en http://localhost:8080.
+## API REST
 
-## Opción B: ejecutar manualmente
+Base: `http://localhost:8080/api/tasks`
 
-1. Crea la base: `CREATE DATABASE task_planner_db CHARACTER SET utf8mb4;`
-2. Define usuario y contraseña, ya sea editando `application.properties` o con variables de entorno
-   `DB_USERNAME` y `DB_PASSWORD`.
-3. Backend (Java 17+ y Maven): `cd backend && mvn spring-boot:run`
-4. Frontend: sírvelo con Live Server (puerto 5500) o `npx serve frontend`.
+| Método | Ruta | Descripción | Éxito | Errores |
+|---|---|---|---|---|
+| GET | `/api/tasks` | Lista todas las tareas | 200 | |
+| GET | `/api/tasks?status=HECHO` | Filtra por estado | 200 | |
+| GET | `/api/tasks?name=texto` | Busca por nombre | 200 | |
+| POST | `/api/tasks` | Crea una tarea | 201 | 400, 415 |
+| PUT | `/api/tasks/{id}` | Actualiza una tarea | 200 | 400, 404, 415 |
+| DELETE | `/api/tasks/{id}` | Elimina una tarea | 204 | 400, 404 |
 
-Para PostgreSQL, cambia el driver en `pom.xml` (`org.postgresql:postgresql`) y define
-`DB_URL=jdbc:postgresql://localhost:5432/task_planner_db`. Hibernate crea la tabla `tasks` al arrancar.
-
-### Variables de entorno (útiles para desplegar)
-
-| Variable | Para qué sirve | Valor por defecto |
-|---|---|---|
-| `PORT` | Puerto del servidor | `8080` |
-| `DB_URL` | URL JDBC de la base | MySQL local |
-| `DB_USERNAME` / `DB_PASSWORD` | Credenciales | `root` / `tu_password` |
-| `CORS_ALLOWED_ORIGINS` | Orígenes del frontend, separados por comas | `localhost:5500`, `3000`, `8081` y otros |
-
-Si despliegas el frontend, cambia `API_URL` en `frontend/js/api.js` por la URL pública del backend.
-
-## Endpoints
-
-| Método | Ruta | Éxito | Errores |
-|---|---|---|---|
-| GET | `/api/tasks` | 200 | |
-| POST | `/api/tasks` | 201 | 400, 415 |
-| PUT | `/api/tasks/{id}` | 200 | 400, 404, 415 |
-| DELETE | `/api/tasks/{id}` | 204 | 400, 404 |
-
-Extras: `GET /api/tasks?status=HECHO` y `GET /api/tasks?name=texto`.
-Rutas inexistentes devuelven 404, métodos no permitidos 405 y errores inesperados 500.
-
-Ejemplo de cuerpo JSON:
+Ejemplo de tarea:
 
 ```json
 {
+  "id": 1,
   "name": "Preparar informe",
   "description": "Redactar el informe final del sprint",
   "assignedTo": "Maria Gonzalez",
@@ -98,7 +99,27 @@ Ejemplo de cuerpo JSON:
 }
 ```
 
-Ejemplo de error 400:
+### Reglas de validación
+
+| Campo | Regla |
+|---|---|
+| `name` | Obligatorio, entre 9 y 100 caracteres |
+| `description` | Obligatorio, entre 16 y 500 caracteres |
+| `assignedTo` | Obligatorio, entre 9 y 100 caracteres |
+| `dueDate` | Obligatoria, formato `YYYY-MM-DD` |
+| `status` | Obligatorio |
+
+### Manejo de errores
+
+| Código | Cuándo ocurre |
+|---|---|
+| 400 | Campos inválidos, JSON mal formado, fecha con formato incorrecto o id no numérico |
+| 404 | Id inexistente o ruta inexistente |
+| 405 | Método HTTP no permitido en la ruta |
+| 415 | `Content-Type` distinto de `application/json` |
+| 500 | Error inesperado del servidor |
+
+Ejemplo de respuesta 400:
 
 ```json
 {
@@ -111,54 +132,41 @@ Ejemplo de error 400:
 
 ## Pruebas
 
-### Automatizadas (JUnit, Mockito, MockMvc, RestAssured)
+**Automatizadas** (`mvn test`, sin necesidad de MySQL, con H2 en memoria):
+
+| Clase | Tipo | Cubre |
+|---|---|---|
+| `TaskServiceTest` | Unitaria (Mockito) | Lógica del servicio y errores 404 |
+| `TaskControllerTest` | MockMvc | Códigos HTTP y formato JSON: 200, 201, 204, 400, 404, 405, 415 |
+| `TaskApiIntegrationTest` | Integración (MockMvc + JPA + H2) | Persistencia real de crear, actualizar y eliminar, y CORS |
+| `TaskApiRestAssuredTest` | Extremo a extremo | Flujo completo contra el servidor levantado |
+
+**Postman:** la colección `postman/task-planner.postman_collection.json` contiene 13 peticiones con pruebas incluidas, que cubren casos de éxito y de error de todos los endpoints.
+
+## Ejecución
+
+Con Docker:
 
 ```bash
-cd backend
-mvn test
+docker compose up --build
 ```
 
-No necesitan MySQL: usan H2 en memoria.
+- Frontend: http://localhost:5500
+- Backend: http://localhost:8080
 
-| Clase | Tipo | Qué prueba |
+Sin Docker: se necesita Java 17+, Maven y una base MySQL llamada `task_planner_db`; luego `mvn spring-boot:run` en `backend/` y servir `frontend/` en el puerto 5500 (por ejemplo, con Live Server).
+
+### Configuración por variables de entorno
+
+| Variable | Descripción | Valor por defecto |
 |---|---|---|
-| `TaskServiceTest` | Unitaria (Mockito) | Lógica del servicio, incluido el 404 |
-| `TaskControllerTest` | MockMvc | Códigos HTTP y JSON: 200, 201, 204, 400, 404, 405, 415 |
-| `TaskApiIntegrationTest` | Integración (MockMvc + JPA + H2) | Que los datos se guarden, actualicen y borren, y el CORS |
-| `TaskApiRestAssuredTest` | Extremo a extremo (servidor real) | Flujo crear, listar, actualizar y eliminar |
+| `PORT` | Puerto del servidor | `8080` |
+| `DB_URL` | URL JDBC de la base de datos | MySQL local |
+| `DB_USERNAME` / `DB_PASSWORD` | Credenciales de la base | `root` / `tu_password` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes permitidos, separados por comas | `localhost:5500`, `3000`, `8081` |
 
-### Postman
+## Evolución del proyecto
 
-1. Arranca el backend.
-2. Importa `postman/task-planner.postman_collection.json`.
-3. Ejecuta la colección con el **Collection Runner**, en orden. Cada petición trae sus tests (código HTTP esperado).
-
-| # | Petición | Resultado esperado |
-|---|---|---|
-| 1 | POST tarea válida | 201 |
-| 2 | GET todas | 200 (incluye la tarea creada) |
-| 3 | GET filtrando por estado | 200 |
-| 4 | PUT marcar como HECHO | 200 |
-| 5 | POST cuerpo vacío | 400 |
-| 6 | POST nombre corto | 400 |
-| 7 | POST fecha inválida | 400 |
-| 8 | PUT id inexistente | 404 |
-| 9 | PUT id no numérico | 400 |
-| 10 | DELETE tarea | 204 |
-| 11 | DELETE la misma otra vez | 404 |
-| 12 | DELETE id inexistente | 404 |
-| 13 | PATCH (no permitido) | 405 |
-
-Para demostrar la persistencia, revisa con `SELECT * FROM tasks;` en tu gestor después de las peticiones 1, 4 y 10.
-
-### Manuales en la interfaz
-
-1. Enviar el formulario vacío: aparecen los errores de validación.
-2. Crear tarea, marcar como hecha, eliminar y refrescar con F5.
-3. Detener el backend y recargar: aparece el mensaje de conexión.
-
-## Despliegue (bono)
-
-El `Dockerfile` del backend y las variables de entorno dejan el proyecto listo para Render o Railway:
-backend con el `Dockerfile`, base de datos administrada (MySQL o PostgreSQL) y el frontend en Netlify o Vercel.
-No olvides `CORS_ALLOWED_ORIGINS` con la URL del frontend y `API_URL` en `api.js`.
+1. **Sprint 2:** lógica en JavaScript Vanilla con validación, clase `TaskManager`, tarjetas y eliminación.
+2. **Tareas 7 y 8:** actualización de estado y persistencia en `localStorage`.
+3. **Sprint 4:** backend en Spring Boot con base de datos relacional; el frontend reemplaza `localStorage` por llamadas a la API.
