@@ -1,0 +1,372 @@
+{
+  "info": {
+    "name": "Planificador de Tareas - API",
+    "description": "Pruebas de todos los endpoints (éxito y error). Ejecuta la colección en orden con el Collection Runner. Requiere el backend en http://localhost:8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Crear tarea válida (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Preparar informe\",\n  \"description\": \"Redactar el informe final del sprint\",\n  \"assignedTo\": \"Maria Gonzalez\",\n  \"dueDate\": \"2026-12-15\",\n  \"status\": \"POR HACER\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 201 Created', () => pm.response.to.have.status(201));",
+              "const task = pm.response.json();",
+              "pm.test('La respuesta trae un id', () => pm.expect(task.id).to.be.a('number'));",
+              "pm.test('Los datos coinciden', () => pm.expect(task.name).to.eql('Preparar informe'));",
+              "pm.collectionVariables.set('taskId', task.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Listar tareas (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Es un arreglo con al menos una tarea', () => {",
+              "  const list = pm.response.json();",
+              "  pm.expect(list).to.be.an('array').that.is.not.empty;",
+              "});",
+              "pm.test('La tarea creada está en la lista (persistencia)', () => {",
+              "  const id = pm.collectionVariables.get('taskId');",
+              "  pm.expect(pm.response.json().some(t => t.id === id)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Filtrar por estado (200) [extra]",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks?status=POR HACER"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Todas tienen el estado pedido', () => pm.response.json().forEach(t => pm.expect(t.status).to.eql('POR HACER')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Actualizar tarea a HECHO (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Preparar informe\",\n  \"description\": \"Redactar el informe final del sprint\",\n  \"assignedTo\": \"Maria Gonzalez\",\n  \"dueDate\": \"2026-12-15\",\n  \"status\": \"HECHO\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('El estado cambió a HECHO', () => pm.expect(pm.response.json().status).to.eql('HECHO'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Crear con cuerpo vacío (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Trae errores por campo', () => pm.expect(pm.response.json().errors).to.have.property('name'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Crear con nombre corto (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Corto\",\n  \"description\": \"Redactar el informe final del sprint\",\n  \"assignedTo\": \"Maria Gonzalez\",\n  \"dueDate\": \"2026-12-15\",\n  \"status\": \"POR HACER\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Mensaje claro sobre el nombre', () => pm.expect(pm.response.json().errors.name).to.include('entre 9 y 100'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Crear con fecha inválida (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Preparar informe\",\n  \"description\": \"Redactar el informe final del sprint\",\n  \"assignedTo\": \"Maria Gonzalez\",\n  \"dueDate\": \"15/12/2026\",\n  \"status\": \"POR HACER\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Actualizar id inexistente (404)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/999999"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Preparar informe\",\n  \"description\": \"Redactar el informe final del sprint\",\n  \"assignedTo\": \"Maria Gonzalez\",\n  \"dueDate\": \"2026-12-15\",\n  \"status\": \"POR HACER\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('Mensaje claro', () => pm.expect(pm.response.json().message).to.include('999999'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Actualizar con id no numérico (400)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/abc"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Preparar informe\",\n  \"description\": \"Redactar el informe final del sprint\",\n  \"assignedTo\": \"Maria Gonzalez\",\n  \"dueDate\": \"2026-12-15\",\n  \"status\": \"POR HACER\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Eliminar tarea (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Eliminar la misma tarea otra vez (404)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/{{taskId}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Eliminar id inexistente (404)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/999999"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Método no permitido (405)",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tasks/1"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 405 Method Not Allowed', () => pm.response.to.have.status(405));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    }
+  ]
+}

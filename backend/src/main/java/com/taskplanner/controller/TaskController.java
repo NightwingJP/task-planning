@@ -5,7 +5,6 @@ import com.taskplanner.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,19 +20,10 @@ import java.util.List;
 /**
  * Endpoints bajo /api/tasks.
  *
- * CORS: se habilita para el frontend estático. Los orígenes cubren Live Server
- * (VS Code, puerto 5500), `npx serve` / http-server (3000, 8081) y abrir el
- * index.html con file:// (origen "null"). Ajusta la lista si usas otro puerto.
+ * CORS: se configura de forma global en config/CorsConfig.java.
  */
 @RestController
 @RequestMapping("/api/tasks")
-@CrossOrigin(origins = {
-        "http://localhost:5500",
-        "http://127.0.0.1:5500",
-        "http://localhost:3000",
-        "http://localhost:8081",
-        "null"
-})
 public class TaskController {
 
     private final TaskService service;
